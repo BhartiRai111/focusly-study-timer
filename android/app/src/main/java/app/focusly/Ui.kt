@@ -333,7 +333,7 @@ fun RoomsScreen(prefs: Prefs) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (room.status != RoomStatus.IN) {
+        if (room.status == RoomStatus.OFF || room.status == RoomStatus.CONNECTING) {
             Text("Study room", fontWeight = FontWeight.Medium)
             Text("Share a room code with friends. Everyone sees who is focusing right now.", fontSize = 13.sp)
             OutlinedTextField(name, { name = it.take(20) }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -355,6 +355,9 @@ fun RoomsScreen(prefs: Prefs) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Room ${room.roomCode}", fontWeight = FontWeight.Medium)
                 OutlinedButton(onClick = { RoomClient.leave() }) { Text("Leave") }
+            }
+            if (room.status == RoomStatus.RECONNECTING) {
+                Text("Connection lost. Reconnecting…", color = MaterialTheme.colorScheme.error)
             }
             room.members.forEach { m ->
                 val left = maxOf(0L, (m.endAt - (clock + room.offsetMs)) / 1000).toInt()

@@ -8,6 +8,7 @@ A study timer / focus app inspired by "Regain". Built in phases.
 - [x] `android/` – Kotlin + Jetpack Compose: foreground-service timer, Pomodoro, subjects, stats, and real app blocking via an Accessibility Service (**written but not yet compiled or run on a device**).
 - [x] `server/` – Node + `ws` study-rooms server (in-memory, max 20 per room) and a Rooms tab in the web app.
 - [x] Rooms tab in the Android app (OkHttp WebSocket; **uncompiled**).
+- [x] Auto-reconnect with backoff (web + Android) after a dropped connection.
 - [ ] Google sign-in, Pro subscription, deployment.
 
 ## Run the web app

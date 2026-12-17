@@ -193,7 +193,7 @@ function RoomsTab({ room, current }: { room: ReturnType<typeof useRoom>; current
     room.join(code.trim().toUpperCase(), name, current)
   }
 
-  if (room.status !== 'in') {
+  if (room.status === 'off' || room.status === 'connecting') {
     return (
       <section className="card">
         <h2>Study room</h2>
@@ -218,6 +218,7 @@ function RoomsTab({ room, current }: { room: ReturnType<typeof useRoom>; current
   return (
     <section className="card">
       <div className="li"><h2>Room {room.roomCode}</h2><button className="link" onClick={room.leave}>Leave</button></div>
+      {room.status === 'reconnecting' && <p className="hint err">Connection lost. Reconnecting…</p>}
       {room.members.map((m) => (
         <div key={m.id} className="li">
           <span>{m.name}{m.id === room.myId ? ' (you)' : ''}{m.subject && m.phase === 'focus' ? ` · ${m.subject}` : ''}</span>
