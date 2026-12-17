@@ -9,7 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.media.RingtoneManager
 import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,6 +35,7 @@ class FocusService : Service() {
     private var focusStartedAt = 0L
     private var focusTotalSec = 0
     private var subject = ""
+    private val noise = NoisePlayer()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,7 +73,10 @@ class FocusService : Service() {
             focusStartedAt = System.currentTimeMillis()
             val focusEnd = focusStartedAt + focusTotalSec * 1000L
             prefs.focusEndAt = focusEnd
+            if (prefs.focusSound) noise.start()
             runPhase(Phase.FOCUS, focusEnd, focusTotalSec)
+            noise.stop()
+            alert()
 
             prefs.focusEndAt = 0L
             prefs.addSession(StudySession(subject = subject, startedAt = focusStartedAt, seconds = focusTotalSec, completed = true))
@@ -76,6 +84,7 @@ class FocusService : Service() {
 
             if (pomodoro) {
                 runPhase(Phase.BREAK, System.currentTimeMillis() + breakSec * 1000L, breakSec)
+                alert()
             }
             finish()
         }
@@ -102,6 +111,7 @@ class FocusService : Service() {
         val wasFocus = FocusState.ui.value.phase == Phase.FOCUS
         job?.cancel()
         job = null
+        noise.stop()
         if (wasFocus) {
             val elapsed = min(((System.currentTimeMillis() - focusStartedAt) / 1000).toInt(), focusTotalSec)
             if (elapsed >= 5) {
@@ -110,6 +120,18 @@ class FocusService : Service() {
             }
         }
         finish()
+    }
+
+    /** Short vibration and the default notification sound when a phase ends. */
+    private fun alert() {
+        if (!prefs.alerts) return
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            getSystemService(VibratorManager::class.java).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
+        }
+        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
+        runCatching { RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))?.play() }
     }
 
     private fun finish() {
@@ -140,6 +162,7 @@ class FocusService : Service() {
     }
 
     override fun onDestroy() {
+        noise.stop()
         scope.cancel()
         super.onDestroy()
     }

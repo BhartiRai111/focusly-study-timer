@@ -10,6 +10,8 @@ A study timer / focus app inspired by "Regain". Built in phases.
 - [x] Rooms tab in the Android app (OkHttp WebSocket; **uncompiled**).
 - [x] Auto-reconnect with backoff (web + Android) after a dropped connection.
 - [x] Optional room password (first member sets it; stored only as a salted scrypt hash in memory).
+- [x] Focus sound (generated soft noise), vibrate/ring or beep when a phase ends, adaptive app icon.
+- [x] Android: "block everything except allowed apps" mode, opt-in YouTube Shorts blocking (best effort).
 - [ ] Google sign-in, Pro subscription, deployment.
 
 ## Run the web app
@@ -59,3 +61,10 @@ Put TLS in front (Caddy, nginx or the platform) so clients can use `wss://`.
 **Point the clients at it**
 - Web: build with `VITE_ROOMS_URL=wss://your-host npm run build` and host `web/dist` on any static host (Netlify, Vercel, GitHub Pages).
 - Android: type the `wss://` address in the Rooms tab's "Rooms server" field, or change the default in `Prefs.roomsUrl`.
+
+## Signed release APK (optional)
+Create a keystore once (`keytool -genkeypair -v -keystore focusly.jks -alias focusly -keyalg RSA -keysize 2048 -validity 10000`), then:
+```bash
+FOCUSLY_KEYSTORE=/path/focusly.jks FOCUSLY_KEYSTORE_PASSWORD=... FOCUSLY_KEY_ALIAS=focusly FOCUSLY_KEY_PASSWORD=... ./gradlew assembleRelease
+```
+Keep the keystore and passwords private and backed up; never commit them.

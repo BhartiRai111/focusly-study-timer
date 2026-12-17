@@ -52,6 +52,27 @@ class Prefs(context: Context) {
         get() = sp.getString("roomsUrl", null) ?: "ws://10.0.2.2:8080"
         set(v) = sp.edit().putString("roomsUrl", v).apply()
 
+    /** false = block the apps in [blocklist]; true = block everything except [allowlist] and essential system apps. */
+    var allowMode: Boolean
+        get() = sp.getBoolean("allowMode", false)
+        set(v) = sp.edit().putBoolean("allowMode", v).apply()
+
+    var allowlist: Set<String>
+        get() = sp.getStringSet("allowlist", emptySet())!!.toSet()
+        set(v) = sp.edit().putStringSet("allowlist", v).apply()
+
+    var blockYoutubeShorts: Boolean
+        get() = sp.getBoolean("ytShorts", false)
+        set(v) = sp.edit().putBoolean("ytShorts", v).apply()
+
+    var focusSound: Boolean
+        get() = sp.getBoolean("focusSound", false)
+        set(v) = sp.edit().putBoolean("focusSound", v).apply()
+
+    var alerts: Boolean
+        get() = sp.getBoolean("alerts", true)
+        set(v) = sp.edit().putBoolean("alerts", v).apply()
+
     fun isFocusActive(now: Long = System.currentTimeMillis()): Boolean = focusEndAt > now
 
     fun sessions(): List<StudySession> {

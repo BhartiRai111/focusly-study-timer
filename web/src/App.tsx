@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useFocusTimer } from './lib/useFocusTimer'
 import { useRoom, type Member } from './lib/useRoom'
+import { beep, startNoise, stopNoise } from './lib/sound'
 import { fmt, fmtHM, streak, totalsByDay, totalsBySubject, useSessions, useSettings, dayKey } from './lib/store'
 import './index.css'
 
@@ -17,6 +18,7 @@ export default function App() {
     breakSec: settings.breakMin * 60,
     pomodoro: settings.pomodoro,
     onFocusEnd: ({ seconds, distractions, completed }) => {
+      if (completed) beep()
       if (seconds < 5) return
       setSessions((prev) => [
         { id: crypto.randomUUID(), subject, startedAt: Date.now() - seconds * 1000, seconds, distractions, completed },
@@ -24,6 +26,12 @@ export default function App() {
       ])
     },
   })
+
+  useEffect(() => {
+    if (timer.phase === 'focus' && settings.sound) startNoise()
+    else stopNoise()
+    return stopNoise
+  }, [timer.phase, settings.sound])
 
   const room = useRoom()
   const { sendState } = room
@@ -91,6 +99,10 @@ export default function App() {
           <label className="row">
             <input type="checkbox" checked={settings.pomodoro} onChange={(e) => setSettings({ ...settings, pomodoro: e.target.checked })} />
             Pomodoro (auto break after focus)
+          </label>
+          <label className="row">
+            <input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ ...settings, sound: e.target.checked })} />
+            Focus sound (soft noise) and a beep when time is up
           </label>
           <SubjectEditor subjects={settings.subjects} onChange={(subjects) => setSettings({ ...settings, subjects })} />
         </section>

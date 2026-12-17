@@ -138,7 +138,9 @@ fun TimerScreen(prefs: Prefs, ui: FocusUi) {
     var subject by remember { mutableStateOf(subjects.first()) }
     val idle = ui.phase == Phase.IDLE
     val a11y = rememberAccessibilityOn()
-    val hasBlocklist = prefs.blocklist.isNotEmpty()
+    val hasBlocklist = prefs.allowMode || prefs.blocklist.isNotEmpty()
+    var sound by remember { mutableStateOf(prefs.focusSound) }
+    var alerts by remember { mutableStateOf(prefs.alerts) }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
@@ -177,6 +179,14 @@ fun TimerScreen(prefs: Prefs, ui: FocusUi) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Pomodoro (auto break)")
                 Switch(checked = pomodoro, onCheckedChange = { pomodoro = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Focus sound (soft noise)")
+                Switch(checked = sound, onCheckedChange = { sound = it; prefs.focusSound = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Vibrate and ring when done")
+                Switch(checked = alerts, onCheckedChange = { alerts = it; prefs.alerts = it })
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(subjects) { s -> FilterChip(selected = subject == s, onClick = { subject = s }, label = { Text(s) }) }
@@ -274,7 +284,10 @@ private data class AppEntry(val pkg: String, val label: String)
 fun BlockScreen(prefs: Prefs) {
     val ctx = LocalContext.current
     val a11y = rememberAccessibilityOn()
+    var allowMode by remember { mutableStateOf(prefs.allowMode) }
     var blocked by remember { mutableStateOf(prefs.blocklist) }
+    var allowed by remember { mutableStateOf(prefs.allowlist) }
+    var shorts by remember { mutableStateOf(prefs.blockYoutubeShorts) }
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
 
     LaunchedEffect(Unit) {
@@ -305,13 +318,41 @@ fun BlockScreen(prefs: Prefs) {
                 }
             }
         }
-        item { Text("Apps to block during focus (${blocked.size})", fontWeight = FontWeight.Medium) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Block everything except allowed apps", Modifier.weight(1f))
+                        Switch(checked = allowMode, onCheckedChange = { allowMode = it; prefs.allowMode = it })
+                    }
+                    Text(
+                        if (allowMode) "Only the apps you switch on below stay usable during focus. Phone, settings and your keyboard always work."
+                        else "Only the apps you switch on below are blocked during focus.",
+                        fontSize = 13.sp,
+                    )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Block YouTube Shorts", Modifier.weight(1f))
+                        Switch(checked = shorts, onCheckedChange = { shorts = it; prefs.blockYoutubeShorts = it })
+                    }
+                    Text("YouTube itself stays usable, but the Shorts player is closed during focus. May stop working if YouTube changes its app.", fontSize = 13.sp)
+                }
+            }
+        }
+        item {
+            val count = if (allowMode) allowed.size else blocked.size
+            Text(if (allowMode) "Allowed apps ($count)" else "Apps to block during focus ($count)", fontWeight = FontWeight.Medium)
+        }
         items(apps, key = { it.pkg }) { app ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(app.label, Modifier.weight(1f))
-                Switch(checked = app.pkg in blocked, onCheckedChange = { on ->
-                    blocked = if (on) blocked + app.pkg else blocked - app.pkg
-                    prefs.blocklist = blocked
+                Switch(checked = app.pkg in (if (allowMode) allowed else blocked), onCheckedChange = { on ->
+                    if (allowMode) {
+                        allowed = if (on) allowed + app.pkg else allowed - app.pkg
+                        prefs.allowlist = allowed
+                    } else {
+                        blocked = if (on) blocked + app.pkg else blocked - app.pkg
+                        prefs.blocklist = blocked
+                    }
                 })
             }
         }

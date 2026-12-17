@@ -13,6 +13,7 @@ export type Settings = {
   focusMin: number
   breakMin: number
   pomodoro: boolean
+  sound: boolean
   subjects: string[]
 }
 
@@ -20,6 +21,7 @@ export const defaultSettings: Settings = {
   focusMin: 25,
   breakMin: 5,
   pomodoro: true,
+  sound: false,
   subjects: ['Maths', 'Physics', 'Chemistry', 'Other'],
 }
 
@@ -27,7 +29,7 @@ function usePersisted<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = localStorage.getItem(key)
-      return raw ? (JSON.parse(raw) as T) : initial
+      return raw ? ({ ...initial, ...(JSON.parse(raw) as T) } as T) : initial
     } catch {
       return initial
     }

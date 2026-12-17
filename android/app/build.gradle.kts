@@ -16,9 +16,23 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing is optional: set these environment variables (or CI secrets) to produce a signed release APK.
+    val keystorePath = System.getenv("FOCUSLY_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("FOCUSLY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FOCUSLY_KEY_ALIAS")
+                keyPassword = System.getenv("FOCUSLY_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

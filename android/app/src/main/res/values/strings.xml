@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Focusly</string>
-    <string name="a11y_description">Focusly only checks which app is in front while a focus session is running. If it is on your block list, Focusly sends you back to the home screen. It does not read screen content or collect any data.</string>
+    <string name="a11y_description">During a focus session Focusly checks which app is in front and sends you home if it is blocked. If you turn on YouTube Shorts blocking, it also looks for the Shorts player on the YouTube screen. Everything stays on your device; nothing is stored or sent.</string>
 </resources>
