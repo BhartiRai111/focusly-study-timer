@@ -28,3 +28,4 @@ label { display:flex; flex-direction:column; gap:4px; color:var(--mute); font-si
 .li { display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid #222a23; }
 .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; } .chip { padding:4px 10px; font-size:14px; }
 .link { background:none; color:var(--danger); padding:0; align-self:flex-start; text-transform:none; }
+.err { color: var(--danger); } b.focus { color: var(--accent); } b.break { color: #6cb6ff; } b.idle { color: var(--mute); font-weight: 400; }

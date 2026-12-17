@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useFocusTimer } from './lib/useFocusTimer'
+import { useRoom, type Member } from './lib/useRoom'
 import { fmt, fmtHM, streak, totalsByDay, totalsBySubject, useSessions, useSettings, dayKey } from './lib/store'
 import './index.css'
 
-type Tab = 'timer' | 'stats' | 'settings'
+type Tab = 'timer' | 'rooms' | 'stats' | 'settings'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('timer')
@@ -24,6 +25,14 @@ export default function App() {
     },
   })
 
+  const room = useRoom()
+  const { sendState } = room
+  useEffect(() => {
+    // Share only phase changes; other members count down from the end time we send.
+    sendState(timer.phase, timer.remaining, subject)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timer.phase, subject, sendState])
+
   useEffect(() => {
     document.title = timer.phase === 'idle' ? 'Focusly' : `${fmt(timer.remaining)} · ${timer.phase === 'focus' ? 'Focus' : 'Break'}`
   }, [timer.phase, timer.remaining])
@@ -35,7 +44,7 @@ export default function App() {
       <header>
         <h1>Focusly</h1>
         <nav>
-          {(['timer', 'stats', 'settings'] as Tab[]).map((t) => (
+          {(['timer', 'rooms', 'stats', 'settings'] as Tab[]).map((t) => (
             <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
               {t}
             </button>
@@ -61,6 +70,10 @@ export default function App() {
             <p className="hint">Tab switches this session: <b>{timer.distractions}</b>. Stay on this tab to keep your streak clean.</p>
           )}
         </section>
+      )}
+
+      {tab === 'rooms' && (
+        <RoomsTab room={room} current={{ phase: timer.phase, remainingSec: timer.remaining, subject }} />
       )}
 
       {tab === 'stats' && <Stats sessions={sessions} onClear={() => setSessions([])} />}
@@ -163,5 +176,54 @@ function SubjectEditor({ subjects, onChange }: { subjects: string[]; onChange: (
         <button onClick={add}>Add</button>
       </div>
     </div>
+  )
+}
+
+function RoomsTab({ room, current }: { room: ReturnType<typeof useRoom>; current: { phase: string; remainingSec: number; subject: string } }) {
+  const [name, setName] = useState(() => localStorage.getItem('focusly.name') ?? '')
+  const [code, setCode] = useState('')
+  const [clock, setClock] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  const doJoin = () => {
+    localStorage.setItem('focusly.name', name.trim())
+    room.join(code.trim().toUpperCase(), name, current)
+  }
+
+  if (room.status !== 'in') {
+    return (
+      <section className="card">
+        <h2>Study room</h2>
+        <p className="hint">Share a room code with friends. Everyone sees who is focusing right now.</p>
+        <label>Your name
+          <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label>Room code
+          <input value={code} maxLength={12} placeholder="e.g. MATH42" onChange={(e) => setCode(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && doJoin()} />
+        </label>
+        <button className="primary" disabled={room.status === 'connecting' || !name.trim() || !code.trim()} onClick={doJoin}>
+          {room.status === 'connecting' ? 'Connecting…' : 'Join room'}
+        </button>
+        {room.error && <p className="hint err">{room.error}</p>}
+      </section>
+    )
+  }
+
+  const now = clock + room.offset
+  const left = (m: Member) => Math.max(0, Math.round((m.endAt - now) / 1000))
+  return (
+    <section className="card">
+      <div className="li"><h2>Room {room.roomCode}</h2><button className="link" onClick={room.leave}>Leave</button></div>
+      {room.members.map((m) => (
+        <div key={m.id} className="li">
+          <span>{m.name}{m.id === room.myId ? ' (you)' : ''}{m.subject && m.phase === 'focus' ? ` · ${m.subject}` : ''}</span>
+          <b className={m.phase}>{m.phase === 'idle' ? 'idle' : `${m.phase} ${fmt(left(m))}`}</b>
+        </div>
+      ))}
+    </section>
   )
 }

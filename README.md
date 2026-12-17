@@ -6,7 +6,8 @@ A study timer / focus app inspired by "Regain". Built in phases.
 - [x] `web/` – React + Vite + TypeScript: focus timer, Pomodoro, subject tags, stats, streak, history (localStorage).
   The web version counts tab switches during a session (browsers cannot block other apps).
 - [x] `android/` – Kotlin + Jetpack Compose: foreground-service timer, Pomodoro, subjects, stats, and real app blocking via an Accessibility Service (**written but not yet compiled or run on a device**).
-- [ ] Study rooms (Firebase or Supabase), Google sign-in, Pro subscription.
+- [x] `server/` – Node + `ws` study-rooms server (in-memory, max 20 per room) and a Rooms tab in the web app.
+- [ ] Rooms in the Android app, Google sign-in, Pro subscription, deployment.
 
 ## Run the web app
 ```bash
@@ -24,3 +25,11 @@ opening a blocked app sends you to the home screen and shows a "blocked" screen.
 
 Note for Play Store release: Accessibility Service use needs a Permissions Declaration and an in-app disclosure
 (the Block tab has a first version of the disclosure text).
+
+## Study rooms
+```bash
+cd server && npm install && npm start      # ws://localhost:8080  (npm test runs the server tests)
+cd web && npm run dev                       # set VITE_ROOMS_URL=wss://your-host to point at a deployed server
+```
+Open the Rooms tab in two browsers, join the same code, and start a focus session in one: the other sees it live.
+The server keeps rooms in memory only, has no accounts, and anyone with a room code can join (no auth yet).
