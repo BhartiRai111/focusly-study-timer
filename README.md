@@ -21,7 +21,8 @@ npm run dev
 
 ## Run the Android app
 Open the `android/` folder in Android Studio (Ladybug or newer, JDK 17), let Gradle sync, then run on a device.
-Unit tests: `./gradlew test`.
+Unit tests: `./gradlew test`. Debug APK: `./gradlew assembleDebug` -> `android/app/build/outputs/apk/debug/app-debug.apk`.
+GitHub Actions (`.github/workflows/ci.yml`) also builds the APK on every push: Actions tab -> latest run -> Artifacts -> `focusly-debug-apk`.
 
 On first use: Block tab -> pick apps -> "Open accessibility settings" -> enable Focusly. Then start a focus session;
 opening a blocked app sends you to the home screen and shows a "blocked" screen.
