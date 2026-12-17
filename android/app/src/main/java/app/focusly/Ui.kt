@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -324,6 +325,7 @@ fun RoomsScreen(prefs: Prefs) {
     var name by remember { mutableStateOf(prefs.userName) }
     var code by remember { mutableStateOf("") }
     var url by remember { mutableStateOf(prefs.roomsUrl) }
+    var password by remember { mutableStateOf("") }
     var clock by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -341,13 +343,17 @@ fun RoomsScreen(prefs: Prefs) {
                 code, { code = it.take(12) }, label = { Text("Room code") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             )
+            OutlinedTextField(
+                password, { password = it.take(64) }, label = { Text("Password (optional)") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(),
+            )
             OutlinedTextField(url, { url = it }, label = { Text("Rooms server") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(
                 enabled = room.status != RoomStatus.CONNECTING && name.isNotBlank() && code.isNotBlank(),
                 onClick = {
                     prefs.userName = name.trim(); prefs.roomsUrl = url.trim()
                     // If a session is already running, RoomClient already knows its state from FocusService.
-                    RoomClient.join(url, code.trim().uppercase(), name.trim())
+                    RoomClient.join(url, code.trim().uppercase(), name.trim(), password)
                 },
             ) { Text(if (room.status == RoomStatus.CONNECTING) "Connecting…" else "Join room") }
             if (room.error.isNotEmpty()) Text(room.error, color = MaterialTheme.colorScheme.error)

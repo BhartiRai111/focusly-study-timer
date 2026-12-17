@@ -9,6 +9,7 @@ A study timer / focus app inspired by "Regain". Built in phases.
 - [x] `server/` – Node + `ws` study-rooms server (in-memory, max 20 per room) and a Rooms tab in the web app.
 - [x] Rooms tab in the Android app (OkHttp WebSocket; **uncompiled**).
 - [x] Auto-reconnect with backoff (web + Android) after a dropped connection.
+- [x] Optional room password (first member sets it; stored only as a salted scrypt hash in memory).
 - [ ] Google sign-in, Pro subscription, deployment.
 
 ## Run the web app
@@ -34,7 +35,8 @@ cd server && npm install && npm start      # ws://localhost:8080  (npm test runs
 cd web && npm run dev                       # set VITE_ROOMS_URL=wss://your-host to point at a deployed server
 ```
 Open the Rooms tab in two browsers, join the same code, and start a focus session in one: the other sees it live.
-The server keeps rooms in memory only, has no accounts, and anyone with a room code can join (no auth yet).
+The server keeps rooms in memory only and has no accounts. The first person to open a room can set a password; later joiners must enter it.
+Passwords travel as-is over the socket, so use `wss://` in production. When a room empties (or the server restarts) its password is forgotten.
 
 Android rooms: the Rooms tab has a "Rooms server" field. Default `ws://10.0.2.2:8080` reaches a server running on your
 computer from the emulator. On a real phone use your computer's LAN IP (debug builds allow `ws://`); release builds need `wss://`.

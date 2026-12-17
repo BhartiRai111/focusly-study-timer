@@ -30,7 +30,7 @@ data class RoomUi(
     val offsetMs: Long = 0,
 )
 
-private data class RoomTarget(val url: String, val room: String, val name: String)
+private data class RoomTarget(val url: String, val room: String, val name: String, val password: String)
 
 /**
  * Talks to the Focusly rooms server (see /server). Protocol is identical to the web client.
@@ -59,14 +59,15 @@ object RoomClient {
         "bad_room" to "Room code must be 3-12 letters or digits.",
         "bad_name" to "Please enter your name.",
         "room_full" to "This room is full (max 20).",
+        "bad_password" to "Wrong room password.",
     )
 
     @Synchronized
-    fun join(url: String, room: String, name: String) {
+    fun join(url: String, room: String, name: String, password: String = "") {
         retryJob?.cancel()
         socket?.close(1000, null)
         generation++
-        target = RoomTarget(url.trim(), room, name)
+        target = RoomTarget(url.trim(), room, name, password)
         everJoined = false
         attempt = 0
         ui.value = RoomUi(status = RoomStatus.CONNECTING)
@@ -85,7 +86,7 @@ object RoomClient {
         }
         socket = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                webSocket.send(JSONObject().put("type", "join").put("room", t.room).put("name", t.name).toString())
+                webSocket.send(JSONObject().put("type", "join").put("room", t.room).put("name", t.name).put("password", t.password).toString())
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {

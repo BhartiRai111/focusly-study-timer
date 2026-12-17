@@ -10,6 +10,7 @@ const ERRORS: Record<string, string> = {
   bad_room: 'Room code must be 3-12 letters or digits.',
   bad_name: 'Please enter your name.',
   room_full: 'This room is full (max 20).',
+  bad_password: 'Wrong room password.',
 }
 
 const MAX_ATTEMPTS = 10
@@ -24,7 +25,7 @@ export function useRoom() {
   const [offset, setOffset] = useState(0) // serverNow - clientNow
 
   const ws = useRef<WebSocket | null>(null)
-  const target = useRef<{ room: string; name: string } | null>(null) // null = user is not in a room
+  const target = useRef<{ room: string; name: string; password: string } | null>(null) // null = user is not in a room
   const everJoined = useRef(false)
   const attempt = useRef(0)
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -55,7 +56,7 @@ export function useRoom() {
       if (!t) return
       const sock = new WebSocket(ROOMS_URL)
       ws.current = sock
-      sock.onopen = () => sock.send(JSON.stringify({ type: 'join', room: t.room, name: t.name }))
+      sock.onopen = () => sock.send(JSON.stringify({ type: 'join', room: t.room, name: t.name, password: t.password }))
       sock.onmessage = (ev) => {
         const m = JSON.parse(ev.data)
         if (m.type === 'joined') {
@@ -85,7 +86,7 @@ export function useRoom() {
     }
   })
 
-  const join = useCallback((room: string, name: string, initial: { phase: string; remainingSec: number; subject: string }) => {
+  const join = useCallback((room: string, name: string, initial: { phase: string; remainingSec: number; subject: string }, password = '') => {
     clearTimeout(retryTimer.current)
     const old = ws.current
     ws.current = null
@@ -93,7 +94,7 @@ export function useRoom() {
     setError('')
     setStatus('connecting')
     last.current = { phase: initial.phase, endAt: Date.now() + initial.remainingSec * 1000, subject: initial.subject }
-    target.current = { room, name }
+    target.current = { room, name, password }
     everJoined.current = false
     attempt.current = 0
     connectRef.current()

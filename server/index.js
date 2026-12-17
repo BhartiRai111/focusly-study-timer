@@ -1,15 +1,21 @@
 import http from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 
 const MAX_MEMBERS = 20
 const PHASES = new Set(['idle', 'focus', 'break'])
 const ROOM_RE = /^[A-Z0-9]{3,12}$/
+const MAX_PASSWORD = 64
+const MAX_BAD_PASSWORDS = 5 // per connection, then it is closed
+
+const hashPassword = (password, salt) => scryptSync(password, salt, 32)
 
 /** Rooms live in memory only: code -> Map(id -> member). Nothing is written to disk. */
 export function createRoomsServer({ port = 0 } = {}) {
   const rooms = new Map()
+  /** code -> { salt, hash }. Only set when the first member chose a password; removed with the room. */
+  const passwords = new Map()
 
   const httpServer = http.createServer((req, res) => {
     if (req.url === '/health') {
@@ -36,8 +42,10 @@ export function createRoomsServer({ port = 0 } = {}) {
     ws.meta = null
     if (!room) return
     room.delete(id)
-    if (room.size === 0) rooms.delete(code)
-    else broadcast(code)
+    if (room.size === 0) {
+      rooms.delete(code)
+      passwords.delete(code)
+    } else broadcast(code)
   }
 
   const fail = (ws, error) => ws.send(JSON.stringify({ type: 'error', error }))
@@ -45,6 +53,7 @@ export function createRoomsServer({ port = 0 } = {}) {
   wss.on('connection', (ws) => {
     ws.meta = null
     ws.alive = true
+    ws.badPasswords = 0
     ws.on('pong', () => (ws.alive = true))
 
     ws.on('message', (raw) => {
@@ -60,9 +69,23 @@ export function createRoomsServer({ port = 0 } = {}) {
         const name = String(msg.name ?? '').trim().slice(0, 20)
         if (!ROOM_RE.test(code)) return fail(ws, 'bad_room')
         if (!name) return fail(ws, 'bad_name')
+        const password = String(msg.password ?? '').slice(0, MAX_PASSWORD)
         if (ws.meta) leave(ws)
         const room = rooms.get(code) ?? new Map()
+        const protectedBy = passwords.get(code)
+        if (protectedBy) {
+          const ok = timingSafeEqual(hashPassword(password, protectedBy.salt), protectedBy.hash)
+          if (!ok) {
+            fail(ws, 'bad_password')
+            if (++ws.badPasswords >= MAX_BAD_PASSWORDS) ws.close(1008, 'too many attempts')
+            return
+          }
+        }
         if (room.size >= MAX_MEMBERS) return fail(ws, 'room_full')
+        if (!protectedBy && room.size === 0 && password) {
+          const salt = randomBytes(16)
+          passwords.set(code, { salt, hash: hashPassword(password, salt) })
+        }
         const id = randomUUID()
         room.set(id, { id, name, phase: 'idle', endAt: 0, subject: '', ws })
         rooms.set(code, room)

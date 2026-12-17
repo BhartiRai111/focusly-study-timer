@@ -78,3 +78,45 @@ test('room is limited to 20 members', async () => {
   for (const s of [...socks, extra]) s.close()
   await srv.close()
 })
+
+test('password-protected room', async () => {
+  const srv = await createRoomsServer()
+  const a = await connect(srv.port)
+  a.send(JSON.stringify({ type: 'join', room: 'SECRET', name: 'Asha', password: 'hunter2' }))
+  await a.next((m) => m.type === 'joined')
+
+  const b = await connect(srv.port)
+  b.send(JSON.stringify({ type: 'join', room: 'SECRET', name: 'Ravi' }))
+  assert.equal((await b.next((m) => m.type === 'error')).error, 'bad_password')
+  b.send(JSON.stringify({ type: 'join', room: 'SECRET', name: 'Ravi', password: 'wrong' }))
+  assert.equal((await b.next((m) => m.type === 'error')).error, 'bad_password')
+  b.send(JSON.stringify({ type: 'join', room: 'SECRET', name: 'Ravi', password: 'hunter2' }))
+  await b.next((m) => m.type === 'joined')
+  await a.next((m) => m.type === 'room' && m.members.length === 2)
+
+  // the hash must never be sent to clients
+  const seen = JSON.stringify(await b.next((m) => m.type === 'room'))
+  assert.ok(!seen.includes('hash') && !seen.includes('hunter2'))
+
+  // once the room is empty, the password is gone and the code can be reused without one
+  a.close(); b.close()
+  await new Promise((r) => setTimeout(r, 100))
+  const c = await connect(srv.port)
+  c.send(JSON.stringify({ type: 'join', room: 'SECRET', name: 'Cara' }))
+  await c.next((m) => m.type === 'joined')
+  c.close()
+  await srv.close()
+})
+
+test('too many wrong passwords closes the connection', async () => {
+  const srv = await createRoomsServer()
+  const a = await connect(srv.port)
+  a.send(JSON.stringify({ type: 'join', room: 'LOCKED', name: 'Asha', password: 'pw' }))
+  await a.next((m) => m.type === 'joined')
+  const b = await connect(srv.port)
+  const closed = new Promise((r) => b.on('close', r))
+  for (let i = 0; i < 5; i++) b.send(JSON.stringify({ type: 'join', room: 'LOCKED', name: 'x', password: 'no' + i }))
+  await closed
+  a.close()
+  await srv.close()
+})

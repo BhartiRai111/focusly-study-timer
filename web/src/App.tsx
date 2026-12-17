@@ -182,6 +182,7 @@ function SubjectEditor({ subjects, onChange }: { subjects: string[]; onChange: (
 function RoomsTab({ room, current }: { room: ReturnType<typeof useRoom>; current: { phase: string; remainingSec: number; subject: string } }) {
   const [name, setName] = useState(() => localStorage.getItem('focusly.name') ?? '')
   const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
   const [clock, setClock] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setClock(Date.now()), 1000)
@@ -190,7 +191,7 @@ function RoomsTab({ room, current }: { room: ReturnType<typeof useRoom>; current
 
   const doJoin = () => {
     localStorage.setItem('focusly.name', name.trim())
-    room.join(code.trim().toUpperCase(), name, current)
+    room.join(code.trim().toUpperCase(), name, current, password)
   }
 
   if (room.status === 'off' || room.status === 'connecting') {
@@ -204,6 +205,10 @@ function RoomsTab({ room, current }: { room: ReturnType<typeof useRoom>; current
         <label>Room code
           <input value={code} maxLength={12} placeholder="e.g. MATH42" onChange={(e) => setCode(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && doJoin()} />
+        </label>
+        <label>Password (optional)
+          <input type="password" value={password} maxLength={64} autoComplete="off" placeholder="Set one if you create the room"
+            onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && doJoin()} />
         </label>
         <button className="primary" disabled={room.status === 'connecting' || !name.trim() || !code.trim()} onClick={doJoin}>
           {room.status === 'connecting' ? 'Connecting…' : 'Join room'}
