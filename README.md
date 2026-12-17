@@ -7,7 +7,8 @@ A study timer / focus app inspired by "Regain". Built in phases.
   The web version counts tab switches during a session (browsers cannot block other apps).
 - [x] `android/` – Kotlin + Jetpack Compose: foreground-service timer, Pomodoro, subjects, stats, and real app blocking via an Accessibility Service (**written but not yet compiled or run on a device**).
 - [x] `server/` – Node + `ws` study-rooms server (in-memory, max 20 per room) and a Rooms tab in the web app.
-- [ ] Rooms in the Android app, Google sign-in, Pro subscription, deployment.
+- [x] Rooms tab in the Android app (OkHttp WebSocket; **uncompiled**).
+- [ ] Google sign-in, Pro subscription, deployment.
 
 ## Run the web app
 ```bash
@@ -33,3 +34,6 @@ cd web && npm run dev                       # set VITE_ROOMS_URL=wss://your-host
 ```
 Open the Rooms tab in two browsers, join the same code, and start a focus session in one: the other sees it live.
 The server keeps rooms in memory only, has no accounts, and anyone with a room code can join (no auth yet).
+
+Android rooms: the Rooms tab has a "Rooms server" field. Default `ws://10.0.2.2:8080` reaches a server running on your
+computer from the emulator. On a real phone use your computer's LAN IP (debug builds allow `ws://`); release builds need `wss://`.

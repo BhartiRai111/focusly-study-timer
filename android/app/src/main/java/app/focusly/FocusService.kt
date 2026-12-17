@@ -82,8 +82,13 @@ class FocusService : Service() {
     }
 
     private suspend fun runPhase(phase: Phase, endAt: Long, totalSec: Int) {
+        var announced = false
         while (true) {
             val left = ceil((endAt - System.currentTimeMillis()) / 1000.0).toInt().coerceAtLeast(0)
+            if (!announced) {
+                RoomClient.sendState(phase.name.lowercase(), left, subject)
+                announced = true
+            }
             FocusState.update { it.copy(phase = phase, remainingSec = left, totalSec = totalSec, subject = subject) }
             val title = if (phase == Phase.FOCUS) "Focus · $subject" else "Break"
             getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(title, formatClock(left)))
@@ -109,6 +114,7 @@ class FocusService : Service() {
 
     private fun finish() {
         prefs.focusEndAt = 0L
+        RoomClient.sendState("idle", 0, "")
         FocusState.update { it.copy(phase = Phase.IDLE, remainingSec = 0, totalSec = 0) }
         job = null
         stopForeground(STOP_FOREGROUND_REMOVE)

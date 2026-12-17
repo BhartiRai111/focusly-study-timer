@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -57,6 +58,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -97,7 +100,7 @@ fun AppRoot() {
     val ui by FocusState.ui.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val sessions = remember(ui.sessionsVersion) { prefs.sessions() }
-    val tabs = listOf("Timer" to "⏱", "Stats" to "📊", "Block" to "🚫")
+    val tabs = listOf("Timer" to "⏱", "Rooms" to "👥", "Stats" to "📊", "Block" to "🚫")
 
     Scaffold(
         bottomBar = {
@@ -116,7 +119,8 @@ fun AppRoot() {
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
                 0 -> TimerScreen(prefs, ui)
-                1 -> StatsScreen(sessions) { prefs.clearSessions(); FocusState.sessionSaved() }
+                1 -> RoomsScreen(prefs)
+                2 -> StatsScreen(sessions) { prefs.clearSessions(); FocusState.sessionSaved() }
                 else -> BlockScreen(prefs)
             }
         }
@@ -309,6 +313,63 @@ fun BlockScreen(prefs: Prefs) {
                     prefs.blocklist = blocked
                 })
             }
+        }
+    }
+}
+
+@Composable
+fun RoomsScreen(prefs: Prefs) {
+    val room by RoomClient.ui.collectAsStateWithLifecycle()
+    val focus by FocusState.ui.collectAsStateWithLifecycle()
+    var name by remember { mutableStateOf(prefs.userName) }
+    var code by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf(prefs.roomsUrl) }
+    var clock by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            clock = System.currentTimeMillis()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (room.status != RoomStatus.IN) {
+            Text("Study room", fontWeight = FontWeight.Medium)
+            Text("Share a room code with friends. Everyone sees who is focusing right now.", fontSize = 13.sp)
+            OutlinedTextField(name, { name = it.take(20) }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                code, { code = it.take(12) }, label = { Text("Room code") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+            )
+            OutlinedTextField(url, { url = it }, label = { Text("Rooms server") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button(
+                enabled = room.status != RoomStatus.CONNECTING && name.isNotBlank() && code.isNotBlank(),
+                onClick = {
+                    prefs.userName = name.trim(); prefs.roomsUrl = url.trim()
+                    // If a session is already running, RoomClient already knows its state from FocusService.
+                    RoomClient.join(url, code.trim().uppercase(), name.trim())
+                },
+            ) { Text(if (room.status == RoomStatus.CONNECTING) "Connecting…" else "Join room") }
+            if (room.error.isNotEmpty()) Text(room.error, color = MaterialTheme.colorScheme.error)
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Room ${room.roomCode}", fontWeight = FontWeight.Medium)
+                OutlinedButton(onClick = { RoomClient.leave() }) { Text("Leave") }
+            }
+            room.members.forEach { m ->
+                val left = maxOf(0L, (m.endAt - (clock + room.offsetMs)) / 1000).toInt()
+                val label = if (m.phase == "idle") "idle" else "${m.phase} ${formatClock(left)}"
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    val who = buildString {
+                        append(m.name)
+                        if (m.id == room.myId) append(" (you)")
+                        if (m.phase == "focus" && m.subject.isNotEmpty()) append(" · ${m.subject}")
+                    }
+                    Text(who)
+                    Text(label, color = if (m.phase == "focus") Accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+            }
+            if (focus.phase == Phase.IDLE && room.members.size == 1) Text("Waiting for friends to join with this code.", fontSize = 13.sp)
         }
     }
 }

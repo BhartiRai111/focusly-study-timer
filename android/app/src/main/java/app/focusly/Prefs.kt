@@ -43,6 +43,15 @@ class Prefs(context: Context) {
             .split("|").filter { it.isNotBlank() }.ifEmpty { listOf("Other") }
         set(v) = sp.edit().putString("subjects", v.joinToString("|")).apply()
 
+    var userName: String
+        get() = sp.getString("userName", "") ?: ""
+        set(v) = sp.edit().putString("userName", v).apply()
+
+    /** 10.0.2.2 is the host machine as seen from the Android emulator. */
+    var roomsUrl: String
+        get() = sp.getString("roomsUrl", null) ?: "ws://10.0.2.2:8080"
+        set(v) = sp.edit().putString("roomsUrl", v).apply()
+
     fun isFocusActive(now: Long = System.currentTimeMillis()): Boolean = focusEndAt > now
 
     fun sessions(): List<StudySession> {
