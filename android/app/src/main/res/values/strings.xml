@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Focusly</string>
+    <string name="a11y_description">Focusly only checks which app is in front while a focus session is running. If it is on your block list, Focusly sends you back to the home screen. It does not read screen content or collect any data.</string>
+</resources>
