@@ -37,3 +37,21 @@ The server keeps rooms in memory only, has no accounts, and anyone with a room c
 
 Android rooms: the Rooms tab has a "Rooms server" field. Default `ws://10.0.2.2:8080` reaches a server running on your
 computer from the emulator. On a real phone use your computer's LAN IP (debug builds allow `ws://`); release builds need `wss://`.
+
+## Deploy the rooms server
+The server is one small container (`server/Dockerfile`) that listens on `$PORT` and answers `/health`.
+
+**Render (easiest):** Render dashboard -> New -> Blueprint -> select this repo (uses `render.yaml`).
+You get `https://focusly-rooms.onrender.com`; clients use `wss://focusly-rooms.onrender.com`.
+The free plan sleeps when idle, so the first join after a pause can take ~30 s, and rooms are lost on restart.
+
+**Any Docker host:**
+```bash
+docker build -t focusly-rooms server
+docker run -p 8080:8080 focusly-rooms
+```
+Put TLS in front (Caddy, nginx or the platform) so clients can use `wss://`.
+
+**Point the clients at it**
+- Web: build with `VITE_ROOMS_URL=wss://your-host npm run build` and host `web/dist` on any static host (Netlify, Vercel, GitHub Pages).
+- Android: type the `wss://` address in the Rooms tab's "Rooms server" field, or change the default in `Prefs.roomsUrl`.

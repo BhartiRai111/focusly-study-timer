@@ -1,0 +1,12 @@
+# Render Blueprint: New > Blueprint > pick this repo. Render terminates TLS, so clients use wss://<service>.onrender.com
+services:
+  - type: web
+    name: focusly-rooms
+    runtime: docker
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: PORT
+        value: "8080"
