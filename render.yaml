@@ -3,8 +3,8 @@ services:
   - type: web
     name: focusly-rooms
     runtime: docker
-    rootDir: server
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
     healthCheckPath: /health
     plan: free
     envVars:
