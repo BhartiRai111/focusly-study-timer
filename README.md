@@ -41,8 +41,7 @@ Open the Rooms tab in two browsers, join the same code, and start a focus sessio
 The server keeps rooms in memory only and has no accounts. The first person to open a room can set a password; later joiners must enter it.
 Passwords travel as-is over the socket, so use `wss://` in production. When a room empties (or the server restarts) its password is forgotten.
 
-Android rooms: the Rooms tab has a "Rooms server" field. Default `ws://10.0.2.2:8080` reaches a server running on your
-computer from the emulator. On a real phone use your computer's LAN IP (debug builds allow `ws://`); release builds need `wss://`.
+Android rooms: the Rooms tab has a "Rooms server" field, pre-filled with the hosted server `wss://focusly-rooms.onrender.com`. For a local server use `ws://10.0.2.2:8080` from the emulator. On a real phone use your computer's LAN IP (debug builds allow `ws://`); release builds need `wss://`.
 
 ## Deploy the rooms server
 The server is one small container (`server/Dockerfile`) that listens on `$PORT` and answers `/health`.

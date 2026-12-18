@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type Member = { id: string; name: string; phase: 'idle' | 'focus' | 'break'; endAt: number; subject: string }
 type Status = 'off' | 'connecting' | 'in' | 'reconnecting'
 
+// Production builds use the hosted server; `npm run dev` talks to a local one (cd server && npm start).
 export const ROOMS_URL: string =
-  import.meta.env.VITE_ROOMS_URL ?? `ws://${location.hostname || 'localhost'}:8080`
+  import.meta.env.VITE_ROOMS_URL ??
+  (import.meta.env.PROD ? 'wss://focusly-rooms.onrender.com' : `ws://${location.hostname || 'localhost'}:8080`)
 
 const ERRORS: Record<string, string> = {
   bad_room: 'Room code must be 3-12 letters or digits.',

@@ -15,6 +15,10 @@ data class StudySession(
 
 /** Everything is stored in SharedPreferences so the accessibility service can read it from any process state. */
 class Prefs(context: Context) {
+    companion object {
+        const val DEFAULT_ROOMS_URL = "wss://focusly-rooms.onrender.com"
+    }
+
     private val sp = context.applicationContext.getSharedPreferences("focusly", Context.MODE_PRIVATE)
 
     var blocklist: Set<String>
@@ -47,9 +51,9 @@ class Prefs(context: Context) {
         get() = sp.getString("userName", "") ?: ""
         set(v) = sp.edit().putString("userName", v).apply()
 
-    /** 10.0.2.2 is the host machine as seen from the Android emulator. */
+    /** Defaults to the hosted rooms server. An old saved emulator address is treated as "not set". */
     var roomsUrl: String
-        get() = sp.getString("roomsUrl", null) ?: "ws://10.0.2.2:8080"
+        get() = sp.getString("roomsUrl", null)?.takeIf { it != "ws://10.0.2.2:8080" } ?: DEFAULT_ROOMS_URL
         set(v) = sp.edit().putString("roomsUrl", v).apply()
 
     /** false = block the apps in [blocklist]; true = block everything except [allowlist] and essential system apps. */
